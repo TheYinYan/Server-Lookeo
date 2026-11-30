@@ -31,7 +31,7 @@ model Item {
   style       String[]
   imgUrl      String[]
   notes       String?
-  favorite..  Boolean   @default(false)
+  favorite    Boolean   @default(false)
   createdAt   DateTime  @default(now())
   userId      Int
   user        User      @relation(fields: [userId], references: [id])
