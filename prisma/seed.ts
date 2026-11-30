@@ -28,7 +28,7 @@ try {
 
 	const itemsDePrueba = [
 		{
-			type: 'Camisa',
+			type: 'Parte superior',
 			color: ['Blanco'],
 			season: ['Entretiempo'],
 			style: ['Casual'],
@@ -36,7 +36,7 @@ try {
 			notes: 'Oxford de algodón. Corte regular y fácil de combinar.',
 		},
 		{
-			type: 'Pantalón',
+			type: 'Parte inferior',
 			color: ['Azul'],
 			season: ['Invierno'],
 			style: ['Formal'],
@@ -44,7 +44,7 @@ try {
 			notes: 'Vaqueros rectos, perfectos para el día a día.',
 		},
 		{
-			type: 'Zapatos',
+			type: 'Calzado',
 			color: ['Negro'],
 			season: ['Otoño'],
 			style: ['Casual'],
@@ -52,7 +52,7 @@ try {
 			notes: 'Sneakers de piel. Muy cómodos.',
 		},
 		{
-			type: 'Abrigo',
+			type: 'Parte superior',
 			color: ['Marrón'],
 			season: ['Invierno'],
 			style: ['Formal'],
