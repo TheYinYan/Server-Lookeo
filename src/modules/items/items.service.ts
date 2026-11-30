@@ -10,6 +10,7 @@ export async function createItem(userId: number, data: CreateItemInput) {
       select: {
         id: true,
         type: true,
+		category: true,
         color: true,
         season: true,
         style: true,
@@ -35,6 +36,7 @@ export async function findItemById(id: number, userId: number) {
     select: {
       id: true,
       type: true,
+	  category: true,
       color: true,
       season: true,
       style: true,
@@ -57,6 +59,7 @@ export async function listItems(userId: number) {
     select: {
       id: true,
       type: true,
+	  category: true,
       color: true,
       season: true,
       style: true,
@@ -80,6 +83,7 @@ export async function updateItem(
       select: {
         id: true,
         type: true,
+		category: true,
         color: true,
         season: true,
         style: true,

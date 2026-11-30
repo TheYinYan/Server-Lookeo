@@ -2,6 +2,12 @@ import { z } from "zod";
 
 export const createItemSchema = z.object({
   type: z.string(),
+  category: z.enum([
+	"Parte superior",
+	"Parte inferior",
+	"Calzado",
+	"Complementos",
+  ]),
   color: z.array(z.string()),
   season: z.array(z.enum(["Primavera", "Verano", "Otoño", "Invierno"])),
   style: z.array(z.string()),
