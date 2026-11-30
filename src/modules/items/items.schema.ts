@@ -7,6 +7,7 @@ export const createItemSchema = z.object({
   style: z.array(z.string()),
   imgUrl: z.array(z.url()),
   notes: z.string().default(""),
+  favorite: z.boolean().default(false),
 });
 export type CreateItemInput = z.infer<typeof createItemSchema>;
 

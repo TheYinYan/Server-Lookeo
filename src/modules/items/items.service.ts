@@ -14,6 +14,7 @@ export async function createItem(userId: number, data: CreateItemInput) {
         season: true,
         style: true,
         imgUrl: true,
+		favorite: true,
         notes: true,
       },
     });
@@ -38,6 +39,7 @@ export async function findItemById(id: number, userId: number) {
       season: true,
       style: true,
       imgUrl: true,
+      favorite: true,
       notes: true,
     },
   });
@@ -59,6 +61,7 @@ export async function listItems(userId: number) {
       season: true,
       style: true,
       imgUrl: true,
+      favorite: true,
       notes: true,
     },
     orderBy: { id: "asc" },
@@ -82,6 +85,7 @@ export async function updateItem(
         style: true,
         imgUrl: true,
         notes: true,
+        favorite: true,
         createdAt: true,
       },
     });
