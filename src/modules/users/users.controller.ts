@@ -5,6 +5,7 @@ import {
   updateUser,
   deleteUser,
 } from "./users.service.js";
+import { updateUserSchema } from "./users.schema.js";
 
 export async function listUsersCtrl(_req: Request, res: Response) {
   try {
@@ -41,7 +42,12 @@ export async function updateUserCtrl(req: Request, res: Response) {
       return res.status(400).json({ message: "ID inválido" });
     }
 
-    const user = await updateUser(id, req.body);
+    const result = updateUserSchema.safeParse(req.body);
+    if (!result.success) {
+      return res.status(400).json({ error: result.error.issues });
+    }
+
+    const user = await updateUser(id, result.data);
     res.json(user);
   } catch (error: any) {
     if (error.code === "P2025") {

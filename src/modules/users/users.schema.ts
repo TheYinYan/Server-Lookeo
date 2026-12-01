@@ -19,6 +19,7 @@ export const updateUserSchema = z.object({
     .min(2, "El nombre debe tener al menos 2 caracteres")
     .optional(),
   email: z.email("Email inválido").optional(),
+  imageUrl: z.url("Debe ser una URL válida").optional(),
 });
 export type UpdateUserInput = z.infer<typeof updateUserSchema>;
 
