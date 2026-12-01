@@ -1,17 +1,28 @@
 import { z } from "zod";
 
+const imageUrlSchema = z
+  .url({ error: "Debe ser una URL válida" })
+  .refine(
+    (url) =>
+      url.startsWith("https://res.cloudinary.com/") ||
+      url.startsWith("https://images.unsplash.com/"),
+    {
+      message: "La URL debe ser de Cloudinary o Unsplash (imagen no válida)",
+    }
+  );
+
 export const createItemSchema = z.object({
-  type: z.string(),
+  type: z.string().min(1, "El tipo es obligatorio"),
   category: z.enum([
 	"Parte superior",
 	"Parte inferior",
 	"Calzado",
 	"Complementos",
   ]),
-  color: z.array(z.string()),
+  color: z.array(z.string()).min(1, "Indica al menos un color"),
   season: z.array(z.enum(["Primavera", "Verano", "Otoño", "Invierno"])),
   style: z.array(z.string()),
-  imgUrl: z.array(z.url()),
+  imgUrl: z.array(imageUrlSchema).min(1, "Debe haber al menos una imagen"),
   notes: z.string().default(""),
   favorite: z.boolean().default(false),
 });
