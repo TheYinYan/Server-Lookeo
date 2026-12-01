@@ -1,12 +1,23 @@
 import type { Request, Response } from 'express';
+import { env } from '../../config/env.js';
 import { register, login } from './auth.service.js';
 import { registerSchema, loginSchema } from '../users/users.schema.js';
+
+function setAuthCookie(res: Response, token: string) {
+  res.cookie('token', token, {
+    path: '/',
+    httpOnly: true,
+    sameSite: 'strict',
+    secure: env.NODE_ENV === 'production',
+  });
+}
 
 export async function registerCtrl(req: Request, res: Response) {
   try {
     const { email, name, password } = registerSchema.parse(req.body);
     const data = await register(email, name, password);
-    res.status(201).json(data);
+    setAuthCookie(res, data.token);
+    res.status(201).json({ user: data.user });
   } catch (e: any) {
     if (e.message === 'Email ya registrado') {
       return res.status(409).json({ message: e.message });
@@ -19,7 +30,8 @@ export async function loginCtrl(req: Request, res: Response) {
   try {
     const { email, password } = loginSchema.parse(req.body);
     const data = await login(email, password);
-    res.json(data);
+    setAuthCookie(res, data.token);
+    res.json({ user: data.user });
   } catch (e: any) {
     if (e.message === 'Credenciales inválidas') {
       return res.status(401).json({ message: e.message });

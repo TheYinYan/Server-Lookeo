@@ -2,7 +2,7 @@
 
 API REST backend del proyecto intermodular **Lookeo** (DAM). Expone autenticación con JWT y un CRUD de usuarios sobre PostgreSQL.
 
-Estado actual (tag `v0.2.0`): base del servidor + módulo de auth y usuarios.
+Estado actual (tag `v0.3.0`): base del servidor + módulo de auth y usuarios.
 
 ---
 
@@ -108,6 +108,7 @@ PORT=3000
 JWT_EXPIRES_IN=7d
 BCRYPT_ROUNDS=10
 NODE_ENV=development
+CORS_ORIGIN=http://localhost:5173
 ```
 
 | Variable | Obligatoria | Default | Descripción |
@@ -118,6 +119,7 @@ NODE_ENV=development
 | `JWT_EXPIRES_IN` | No | `7d` | Caducidad del token |
 | `BCRYPT_ROUNDS` | No | `10` | Coste de hash de contraseñas |
 | `NODE_ENV` | No | `development` | `development` \| `production` \| `test` |
+| `CORS_ORIGIN` | No | `http://localhost:4200` | Origen del frontend autorizado para enviar cookies |
 
 ## Instalación y ejecución
 
@@ -157,8 +159,8 @@ Ejemplo de respuesta:
 
 | Método | Ruta | Descripción |
 |--------|------|-------------|
-| `POST` | `/api/auth/register` | Registro (email, name, password ≥ 8). Devuelve usuario + JWT (`201`). `409` si el email ya existe |
-| `POST` | `/api/auth/login` | Login. Devuelve usuario (sin hash) + JWT. `401` si las credenciales no son válidas |
+| `POST` | `/api/auth/register` | Registro (email, name, password ≥ 8). Devuelve el usuario (`201`) y establece una cookie JWT `HttpOnly`. `409` si el email ya existe |
+| `POST` | `/api/auth/login` | Login. Devuelve el usuario (sin hash) y establece una cookie JWT `HttpOnly`. `401` si las credenciales no son válidas |
 
 **Registro**
 
