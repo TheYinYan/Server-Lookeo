@@ -1,22 +1,8 @@
 import type { Request, Response, NextFunction } from "express";
 import { getUserId } from "../../utils/getUserId.js";
 import { getIdFromParams } from "../../utils/getIdFromParams.js";
-import {
-  createItemDetailsSchema,
-  createItemSchema,
-  updateItemDetailsSchema,
-  updateItemSchema,
-} from "./items.schema.js";
-import {
-  createItem,
-  listItems,
-  findItemById,
-  updateItem,
-  deleteItem,
-  uploadItemImages,
-  createItemWithImages,
-  updateItemWithImages,
-} from "./items.service.js";
+import { createItemDetailsSchema, createItemSchema, updateItemDetailsSchema, updateItemSchema} from "./items.schema.js";
+import { createItem, listItems, findItemById, updateItem, deleteItem, uploadItemImages, createItemWithImages, updateItemWithImages } from "./items.service.js";
 
 export async function uploadItemImagesCtrl( req: Request, res: Response, next: NextFunction,) {
   try {

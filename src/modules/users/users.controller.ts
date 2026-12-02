@@ -1,11 +1,5 @@
 import type { Request, Response, NextFunction } from "express";
-import {
-  listUsers,
-  findUserById,
-  updateUser,
-  deleteUser,
-  uploadAvatar,
-} from "./users.service.js";
+import { listUsers, findUserById, updateUser, deleteUser, uploadAvatar } from "./users.service.js";
 import { updateUserSchema } from "./users.schema.js";
 import { getUserId } from "../../utils/getUserId.js";
 
