@@ -8,7 +8,26 @@ import {
   findItemById,
   updateItem,
   deleteItem,
+  uploadItemImages,
 } from "./items.service.js";
+
+export async function uploadItemImagesCtrl( req: Request, res: Response, next: NextFunction,) {
+  try {
+    const userId = getUserId(req);
+
+    if (!req.files || req.files.length === 0) {
+      return res.status(400).json({ error: "Debes proporcionar al menos una imagen" });
+    }
+
+    const files = Array.isArray(req.files)
+      ? req.files
+      : Object.values(req.files).flat();
+    const images = await uploadItemImages(userId, files);
+    res.status(201).json({ images });
+  } catch (error: unknown) {
+    next(error);
+  }
+}
 
 export async function createItemCtrl(
   req: Request,

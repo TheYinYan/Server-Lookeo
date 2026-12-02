@@ -1,7 +1,59 @@
 import { prisma } from "../../config/db.js";
 import { Prisma } from "@prisma/client";
 import { AppError } from "../../utils/AppError.js";
+import { v2 as cloudinary, type UploadApiResponse } from "cloudinary";
+import { env } from "../../config/env.js";
 import type { CreateItemInput, UpdateItemInput } from "./items.schema.js";
+
+export async function uploadItemImages(
+  userId: number,
+  files: Express.Multer.File[],
+) {
+  if (
+    !env.CLOUDINARY_CLOUD_NAME ||
+    !env.CLOUDINARY_API_KEY ||
+    !env.CLOUDINARY_API_SECRET
+  ) {
+    throw new AppError("Cloudinary no está configurado", 500);
+  }
+
+  cloudinary.config({
+    cloud_name: env.CLOUDINARY_CLOUD_NAME,
+    api_key: env.CLOUDINARY_API_KEY,
+    api_secret: env.CLOUDINARY_API_SECRET,
+  });
+
+  const uploads = await Promise.all(
+    files.map(
+      (file) =>
+        new Promise<UploadApiResponse>((resolve, reject) => {
+          const uploadStream = cloudinary.uploader.upload_stream(
+            {
+              folder: `lookeo/items/user_${userId}`,
+              resource_type: "image",
+            },
+            (error, result) => {
+              if (error) {
+                reject(error);
+                return;
+              }
+              if (!result) {
+                reject(new Error("Cloudinary no devolvió una imagen"));
+                return;
+              }
+              resolve(result);
+            },
+          );
+          uploadStream.end(file.buffer);
+        }),
+    ),
+  );
+
+  return uploads.map((upload) => ({
+    publicId: upload.public_id,
+    secureUrl: upload.secure_url,
+  }));
+}
 
 export async function createItem(userId: number, data: CreateItemInput) {
   try {

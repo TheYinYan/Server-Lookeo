@@ -1,11 +1,28 @@
-import type { Request, Response } from "express";
+import type { Request, Response, NextFunction } from "express";
 import {
   listUsers,
   findUserById,
   updateUser,
   deleteUser,
+  uploadAvatar,
 } from "./users.service.js";
 import { updateUserSchema } from "./users.schema.js";
+import { getUserId } from "../../utils/getUserId.js";
+
+export async function uploadAvatarCtrl( req: Request, res: Response, next: NextFunction,) {
+  try {
+    const userId = getUserId(req);
+
+    if (!req.file) {
+      return res.status(400).json({ error: "Debes proporcionar una imagen" });
+    }
+
+    const user = await uploadAvatar(userId, req.file);
+    res.status(200).json(user);
+  } catch (error: unknown) {
+    next(error);
+  }
+}
 
 export async function listUsersCtrl(_req: Request, res: Response) {
   try {
