@@ -22,15 +22,11 @@ const itemImageUpload = multer({
 
 router.use(authenticate);
 
-router.post(
-  "/upload-images",
-  itemImageUpload.array("images", 5),
-  itemsController.uploadItemImagesCtrl,
-);
-router.post("/", itemsController.createItemCtrl);
+router.post("/upload-images",itemImageUpload.array("images", 5),itemsController.uploadItemImagesCtrl);
+router.post("/",itemImageUpload.array("images", 5),itemsController.createItemCtrl);
 router.get("/", itemsController.listItemsCtrl);
 router.get("/:id", itemsController.getItemCtrl);
-router.put("/:id", itemsController.updateItemCtrl);
+router.put("/:id", itemImageUpload.array("images", 5), itemsController.updateItemCtrl);
 router.delete("/:id", itemsController.deleteItemCtrl);
 
 export default router;

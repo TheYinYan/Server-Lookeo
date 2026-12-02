@@ -92,36 +92,3 @@ export async function deleteUserCtrl(req: Request, res: Response) {
     res.status(500).json({ message: error.message });
   }
 }
-
-// export async function updateProfileCtrl(req: Request, res: Response) {
-//   try {
-//     if (!req.user) {
-//       return res.status(401).json({ message: 'No autorizado' });
-//     }
-
-//     const user = await updateProfile(req.user.sub, req.body);
-//     res.json(user);
-//   } catch (error: any) {
-//     if (error.code === 'P2002') {
-//       return res.status(409).json({ message: 'El email ya está en uso' });
-//     }
-//     res.status(500).json({ message: error.message });
-//   }
-// }
-
-// export async function changePasswordCtrl(req: Request, res: Response) {
-//   try {
-//     if (!req.user) {
-//       return res.status(401).json({ message: 'No autorizado' });
-//     }
-
-//     const { currentPassword, newPassword } = req.body;
-//     const result = await changePassword(req.user.sub, currentPassword, newPassword);
-//     res.json(result);
-//   } catch (error: any) {
-//     if (error.message === 'Contraseña actual incorrecta') {
-//       return res.status(400).json({ message: error.message });
-//     }
-//     res.status(500).json({ message: error.message });
-//   }
-// }

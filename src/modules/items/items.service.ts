@@ -3,7 +3,7 @@ import { Prisma } from "@prisma/client";
 import { AppError } from "../../utils/AppError.js";
 import { v2 as cloudinary, type UploadApiResponse } from "cloudinary";
 import { env } from "../../config/env.js";
-import type { CreateItemInput, UpdateItemInput } from "./items.schema.js";
+import type { CreateItemDetailsInput, CreateItemInput, UpdateItemDetailsInput,  UpdateItemInput, } from "./items.schema.js";
 
 export async function uploadItemImages(
   userId: number,
@@ -82,6 +82,18 @@ export async function createItem(userId: number, data: CreateItemInput) {
   }
 }
 
+export async function createItemWithImages(
+  userId: number,
+  data: CreateItemDetailsInput,
+  files: Express.Multer.File[],
+) {
+  const images = await uploadItemImages(userId, files);
+  return createItem(userId, {
+    ...data,
+    imgUrl: images.map((image) => image.secureUrl),
+  });
+}
+
 export async function findItemById(id: number, userId: number) {
   const item = await prisma.item.findUnique({
     where: { id, userId },
@@ -154,6 +166,19 @@ export async function updateItem(
     }
     throw error;
   }
+}
+
+export async function updateItemWithImages(
+  id: number,
+  userId: number,
+  data: UpdateItemDetailsInput,
+  files: Express.Multer.File[],
+) {
+  const images = await uploadItemImages(userId, files);
+  return updateItem(id, userId, {
+    ...data,
+    imgUrl: images.map((image) => image.secureUrl),
+  });
 }
 
 export async function deleteItem(id: number, userId: number) {

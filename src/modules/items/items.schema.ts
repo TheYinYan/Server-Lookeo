@@ -27,6 +27,8 @@ export const createItemSchema = z.object({
   favorite: z.boolean().default(false),
 });
 export type CreateItemInput = z.infer<typeof createItemSchema>;
+export const createItemDetailsSchema = createItemSchema.omit({ imgUrl: true });
+export type CreateItemDetailsInput = z.infer<typeof createItemDetailsSchema>;
 
 export const updateItemSchema = createItemSchema
   .partial()
@@ -37,3 +39,10 @@ export const updateItemSchema = createItemSchema
     message: "Debes proporcionar al menos un campo para actualizar",
   });
 export type UpdateItemInput = z.infer<typeof updateItemSchema>;
+
+export const updateItemDetailsSchema = createItemDetailsSchema
+  .partial()
+  .extend({
+    notes: z.string().optional(),
+  });
+export type UpdateItemDetailsInput = z.infer<typeof updateItemDetailsSchema>;

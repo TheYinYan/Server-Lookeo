@@ -20,12 +20,7 @@ const avatarUpload = multer({
   },
 });
 
-router.post(
-  "/avatar",
-  authenticate,
-  avatarUpload.single("avatar"),
-  usersController.uploadAvatarCtrl,
-);
+router.post("/avatar", authenticate, avatarUpload.single("avatar"), usersController.uploadAvatarCtrl);
 router.get("/", usersController.listUsersCtrl);
 router.get("/:id", usersController.getUserCtrl);
 router.put("/:id", usersController.updateUserCtrl);

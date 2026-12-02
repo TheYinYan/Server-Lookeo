@@ -1,7 +1,12 @@
 import type { Request, Response, NextFunction } from "express";
 import { getUserId } from "../../utils/getUserId.js";
 import { getIdFromParams } from "../../utils/getIdFromParams.js";
-import { createItemSchema, updateItemSchema } from "./items.schema.js";
+import {
+  createItemDetailsSchema,
+  createItemSchema,
+  updateItemDetailsSchema,
+  updateItemSchema,
+} from "./items.schema.js";
 import {
   createItem,
   listItems,
@@ -9,6 +14,8 @@ import {
   updateItem,
   deleteItem,
   uploadItemImages,
+  createItemWithImages,
+  updateItemWithImages,
 } from "./items.service.js";
 
 export async function uploadItemImagesCtrl( req: Request, res: Response, next: NextFunction,) {
@@ -36,12 +43,36 @@ export async function createItemCtrl(
 ) {
   try {
     const userId = getUserId(req);
-    const result = createItemSchema.safeParse(req.body);
 
+    if (req.is("multipart/form-data")) {
+      const files = Array.isArray(req.files) ? req.files : [];
+      if (files.length === 0) {
+        return res.status(400).json({ error: "Debes proporcionar al menos una imagen" });
+      }
+
+      let data: unknown;
+      try {
+        if (typeof req.body.data !== "string") {
+          return res.status(400).json({ error: "Debes proporcionar los datos de la prenda en el campo data" });
+        }
+        data = JSON.parse(req.body.data);
+      } catch {
+        return res.status(400).json({ error: "El campo data debe contener JSON válido" });
+      }
+
+      const result = createItemDetailsSchema.safeParse(data);
+      if (!result.success) {
+        return res.status(400).json({ error: result.error.issues });
+      }
+
+      const item = await createItemWithImages(userId, result.data, files);
+      return res.status(201).json(item);
+    }
+
+    const result = createItemSchema.safeParse(req.body);
     if (!result.success) {
       return res.status(400).json({ error: result.error.issues });
     }
-
     const item = await createItem(userId, result.data);
     res.status(201).json(item);
   } catch (error: unknown) {
@@ -86,6 +117,35 @@ export async function updateItemCtrl(
   try {
     const userId = getUserId(req);
     const itemId = getIdFromParams(req);
+
+    if (req.is("multipart/form-data")) {
+      const files = Array.isArray(req.files) ? req.files : [];
+      let data: unknown = {};
+
+      if (req.body.data !== undefined) {
+        try {
+          if (typeof req.body.data !== "string") {
+            return res.status(400).json({ error: "El campo data debe ser JSON" });
+          }
+          data = JSON.parse(req.body.data);
+        } catch {
+          return res.status(400).json({ error: "El campo data debe contener JSON válido" });
+        }
+      }
+
+      const result = updateItemDetailsSchema.safeParse(data);
+      if (!result.success) {
+        return res.status(400).json({ error: result.error.issues });
+      }
+      if (Object.keys(result.data).length === 0 && files.length === 0) {
+        return res.status(400).json({ error: "Debes enviar campos o imágenes para actualizar" });
+      }
+
+      const item = files.length > 0
+        ? await updateItemWithImages(itemId, userId, result.data, files)
+        : await updateItem(itemId, userId, result.data);
+      return res.json(item);
+    }
 
     const result = updateItemSchema.safeParse(req.body);
     if (!result.success) {
