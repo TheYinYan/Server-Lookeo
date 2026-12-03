@@ -23,7 +23,7 @@ const avatarUpload = multer({
 router.post("/avatar", authenticate, avatarUpload.single("avatar"), usersController.uploadAvatarCtrl);
 router.get("/", usersController.listUsersCtrl);
 router.get("/:id", usersController.getUserCtrl);
-router.put("/:id", usersController.updateUserCtrl);
-router.delete("/:id", usersController.deleteUserCtrl);
+router.put("/:id", authenticate, usersController.updateUserCtrl);
+router.delete("/:id", authenticate, usersController.deleteUserCtrl);
 
 export default router;

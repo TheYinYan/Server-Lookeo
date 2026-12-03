@@ -53,6 +53,11 @@ export async function updateUserCtrl(req: Request, res: Response) {
       return res.status(400).json({ message: "ID inválido" });
     }
 
+    const authenticatedUserId = getUserId(req);
+    if (authenticatedUserId !== id) {
+      return res.status(403).json({ message: "No puedes modificar otro usuario" });
+    }
+
     const result = updateUserSchema.safeParse(req.body);
     if (!result.success) {
       return res.status(400).json({ error: result.error.issues });
@@ -77,6 +82,12 @@ export async function deleteUserCtrl(req: Request, res: Response) {
     if (isNaN(id)) {
       return res.status(400).json({ message: "ID inválido" });
     }
+
+    const authenticatedUserId = getUserId(req);
+    if (authenticatedUserId !== id) {
+      return res.status(403).json({ message: "No puedes eliminar otro usuario" });
+    }
+
     await deleteUser(id);
     res.status(204).send();
   } catch (error: any) {
