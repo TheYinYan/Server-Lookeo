@@ -3,7 +3,12 @@ import { Prisma } from "@prisma/client";
 import { AppError } from "../../utils/AppError.js";
 import { v2 as cloudinary, type UploadApiResponse } from "cloudinary";
 import { env } from "../../config/env.js";
-import type { CreateItemDetailsInput, CreateItemInput, UpdateItemDetailsInput,  UpdateItemInput, } from "./items.schema.js";
+import type {
+  CreateItemDetailsInput,
+  CreateItemInput,
+  UpdateItemDetailsInput,
+  UpdateItemInput,
+} from "./items.schema.js";
 
 export async function uploadItemImages(
   userId: number,
@@ -62,12 +67,12 @@ export async function createItem(userId: number, data: CreateItemInput) {
       select: {
         id: true,
         type: true,
-		category: true,
+        category: true,
         color: true,
         season: true,
         style: true,
         imgUrl: true,
-		favorite: true,
+        favorite: true,
         notes: true,
       },
     });
@@ -100,7 +105,7 @@ export async function findItemById(id: number, userId: number) {
     select: {
       id: true,
       type: true,
-	  category: true,
+      category: true,
       color: true,
       season: true,
       style: true,
@@ -123,7 +128,7 @@ export async function listItems(userId: number) {
     select: {
       id: true,
       type: true,
-	  category: true,
+      category: true,
       color: true,
       season: true,
       style: true,
@@ -147,7 +152,7 @@ export async function updateItem(
       select: {
         id: true,
         type: true,
-		category: true,
+        category: true,
         color: true,
         season: true,
         style: true,

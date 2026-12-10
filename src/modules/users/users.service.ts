@@ -1,12 +1,9 @@
-import { prisma } from '../../config/db.js';
-import { env } from '../../config/env.js';
+import { prisma } from "../../config/db.js";
+import { env } from "../../config/env.js";
 import { v2 as cloudinary, type UploadApiResponse } from "cloudinary";
 import { AppError } from "../../utils/AppError.js";
 
-export async function uploadAvatar(
-  userId: number,
-  file: Express.Multer.File,
-) {
+export async function uploadAvatar(userId: number, file: Express.Multer.File) {
   if (
     !env.CLOUDINARY_CLOUD_NAME ||
     !env.CLOUDINARY_API_KEY ||
@@ -32,7 +29,7 @@ export async function uploadAvatar(
       },
       (error, upload) => {
         if (error) {
-          reject(error);
+          reject(new Error(error.message || "Error al subir el avatar"));
           return;
         }
         if (!upload) {
@@ -58,10 +55,20 @@ export async function uploadAvatar(
   });
 }
 
-export async function createUser(email: string, name: string, passwordHash: string) {
-  return prisma.user.create({ 
-    data: { email, name, passwordHash }, 
-    select: { id: true, email: true, name: true, imageUrl: true, createdAt: true } 
+export async function createUser(
+  email: string,
+  name: string,
+  passwordHash: string,
+) {
+  return prisma.user.create({
+    data: { email, name, passwordHash },
+    select: {
+      id: true,
+      email: true,
+      name: true,
+      imageUrl: true,
+      createdAt: true,
+    },
   });
 }
 
@@ -70,24 +77,45 @@ export async function findUserByEmail(email: string) {
 }
 
 export async function findUserById(id: number) {
-  return prisma.user.findUnique({ 
+  return prisma.user.findUnique({
     where: { id },
-    select: { id: true, email: true, name: true, imageUrl: true, createdAt: true }
+    select: {
+      id: true,
+      email: true,
+      name: true,
+      imageUrl: true,
+      createdAt: true,
+    },
   });
 }
 
 export async function listUsers() {
-  return prisma.user.findMany({ 
-    select: { id: true, email: true, name: true, imageUrl: true, createdAt: true },
-    orderBy: { id: 'asc' }
+  return prisma.user.findMany({
+    select: {
+      id: true,
+      email: true,
+      name: true,
+      imageUrl: true,
+      createdAt: true,
+    },
+    orderBy: { id: "asc" },
   });
 }
 
-export async function updateUser(id: number, data: { name?: string; email?: string; imageUrl?: string }) {
+export async function updateUser(
+  id: number,
+  data: { name?: string; email?: string; imageUrl?: string },
+) {
   return prisma.user.update({
     where: { id },
     data,
-    select: { id: true, email: true, name: true, imageUrl: true, createdAt: true }
+    select: {
+      id: true,
+      email: true,
+      name: true,
+      imageUrl: true,
+      createdAt: true,
+    },
   });
 }
 
