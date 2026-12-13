@@ -39,7 +39,7 @@ export async function uploadItemImages(
             },
             (error, result) => {
               if (error) {
-                reject(error);
+                reject(new Error(error?.message ?? "Error al subir la imagen a Cloudinary"));
                 return;
               }
               if (!result) {
