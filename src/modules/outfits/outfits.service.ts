@@ -3,6 +3,9 @@ import { Prisma } from "@prisma/client";
 import { AppError } from "../../utils/AppError.js";
 import type { CreateOutfitInput, UpdateOutfitInput } from "./outfits.schema.js";
 
+const DEFAULT_OUTFIT_IMAGE =
+  "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=500";
+
 const outfitItemSelect = {
 	position: true,
 	item: {
@@ -23,6 +26,11 @@ const outfitItemSelect = {
 const outfitSelect = {
 	id: true,
 	name: true,
+	description: true,
+	season: true,
+	style: true,
+	favorite: true,
+	imageUrl: true,
 	createdAt: true,
 	items: {
 		orderBy: { position: "asc" as const },
@@ -45,12 +53,22 @@ async function assertItemsBelongToUser(userId: number, itemIds: number[]) {
 function mapOutfit(outfit: {
 	id: number;
 	name: string;
+	description: string | null;
+	season: string[];
+	style: string[];
+	favorite: boolean;
+	imageUrl: string | null;
 	createdAt: Date;
 	items: Array<{ position: number; item: Record<string, unknown> }>;
 }) {
 	return {
 		id: outfit.id,
 		name: outfit.name,
+		description: outfit.description,
+		season: outfit.season,
+		style: outfit.style,
+		favorite: outfit.favorite,
+		imageUrl: outfit.imageUrl,
 		createdAt: outfit.createdAt,
 		items: outfit.items.map((row) => ({
 			...row.item,
@@ -86,6 +104,11 @@ export async function createOutfit(userId: number, data: CreateOutfitInput) {
 		const outfit = await prisma.outfit.create({
 			data: {
 				name: data.name,
+				description: data.description,
+				season: data.season,
+				style: data.style,
+				favorite: data.favorite,
+				imageUrl: data.imageUrl ?? DEFAULT_OUTFIT_IMAGE,
 				userId,
 				items: {
 					create: data.itemIds.map((itemId, index) => ({
@@ -135,6 +158,11 @@ export async function updateOutfit(
 				where: { id },
 				data: {
 					...(data.name !== undefined ? { name: data.name } : {}),
+					...(data.description !== undefined ? { description: data.description } : {}),
+					...(data.season !== undefined ? { season: data.season } : {}),
+					...(data.style !== undefined ? { style: data.style } : {}),
+					...(data.favorite !== undefined ? { favorite: data.favorite } : {}),
+					...(data.imageUrl !== undefined ? { imageUrl: data.imageUrl } : {}),
 				},
 				select: outfitSelect,
 			});

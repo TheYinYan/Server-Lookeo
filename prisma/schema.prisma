@@ -43,6 +43,11 @@ model Item {
 model Outfit {
 	id			Int         @id @default(autoincrement())
 	name		String
+	description	String?
+	season		String[]
+	style		String[]
+	favorite	Boolean		@default(false)
+	imageUrl	String?
 	createdAt	DateTime	@default(now())
 	userId		Int
 	user		User		@relation(fields: [userId], references: [id])
