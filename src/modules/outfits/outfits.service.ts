@@ -1,7 +1,14 @@
 import { prisma } from "../../config/db.js";
 import { Prisma } from "@prisma/client";
 import { AppError } from "../../utils/AppError.js";
-import type { CreateOutfitInput, UpdateOutfitInput } from "./outfits.schema.js";
+import { env } from "../../config/env.js";
+import { v2 as cloudinary, type UploadApiResponse } from  "cloudinary";
+import type { 
+	CreateOutfitInput, 
+	UpdateOutfitInput,
+	CreateOutfitDetailsInput,
+	UpdateOutfitDetailsInput,
+} from "./outfits.schema.js";
 
 const DEFAULT_OUTFIT_IMAGE =
   "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=500";
@@ -179,6 +186,61 @@ export async function createOutfit(userId: number, data: CreateOutfitInput) {
 	}
 }
 
+export async function uploadOutfitImage(
+	userId: number,
+	file: Express.Multer.File,
+  ) {
+	if (
+	  !env.CLOUDINARY_CLOUD_NAME ||
+	  !env.CLOUDINARY_API_KEY ||
+	  !env.CLOUDINARY_API_SECRET
+	) {
+	  console.error("Cloudinary no configurado (upload outfit)");
+	  throw new AppError("No se puede subir la imagen en este momento", 500);
+	}
+  
+	cloudinary.config({
+	  cloud_name: env.CLOUDINARY_CLOUD_NAME,
+	  api_key: env.CLOUDINARY_API_KEY,
+	  api_secret: env.CLOUDINARY_API_SECRET,
+	});
+  
+	const upload = await new Promise<UploadApiResponse>((resolve, reject) => {
+	  const uploadStream = cloudinary.uploader.upload_stream(
+		{
+		  folder: `lookeo/outfits/user_${userId}`,
+		  resource_type: "image",
+		},
+		(error, result) => {
+		  if (error) {
+			console.error("Error al subir imagen del outfit:", error);
+			reject(
+			  new AppError(
+				"No se ha podido subir la imagen. Inténtalo de nuevo",
+				500,
+			  ),
+			);
+			return;
+		  }
+		  if (!result) {
+			console.error("Upload de outfit sin resultado");
+			reject(
+			  new AppError(
+				"No se ha podido subir la imagen. Inténtalo de nuevo",
+				500,
+			  ),
+			);
+			return;
+		  }
+		  resolve(result);
+		},
+	  );
+	  uploadStream.end(file.buffer);
+	});
+  
+	return { publicId: upload.public_id, secureUrl: upload.secure_url };
+  }
+
 export async function updateOutfit(
 	id: number,
 	userId: number,
@@ -228,6 +290,28 @@ export async function updateOutfit(
 	}	
 }
 
+export async function createOutfitWithImage(
+	userId: number,
+	data: CreateOutfitDetailsInput,
+	file?: Express.Multer.File,
+) {
+	const imageUrl = file
+		? (await uploadOutfitImage(userId, file)).secureUrl
+		: undefined;
+
+	return createOutfit(userId, { ...data, imageUrl });
+}
+
+export async function updateOutfitWithImage(
+	id: number,
+	userId: number,
+	data: UpdateOutfitDetailsInput,
+	file: Express.Multer.File,
+) {
+	const { secureUrl } = await uploadOutfitImage(userId, file);
+	return updateOutfit(id, userId, { ...data, imageUrl: secureUrl });
+}
+
 export async function deleteOutfit(id: number, userId: number) {
 	await findOutfitById(id, userId);
 
@@ -242,3 +326,4 @@ export async function deleteOutfit(id: number, userId: number) {
 		throw error;
 	}
 }
+

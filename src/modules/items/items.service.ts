@@ -11,53 +11,66 @@ import type {
 } from "./items.schema.js";
 
 export async function uploadItemImages(
-  userId: number,
-  files: Express.Multer.File[],
-) {
-  if (
-    !env.CLOUDINARY_CLOUD_NAME ||
-    !env.CLOUDINARY_API_KEY ||
-    !env.CLOUDINARY_API_SECRET
+	userId: number,
+	files: Express.Multer.File[],
   ) {
-    throw new AppError("Cloudinary no está configurado", 500);
-  }
-
-  cloudinary.config({
-    cloud_name: env.CLOUDINARY_CLOUD_NAME,
-    api_key: env.CLOUDINARY_API_KEY,
-    api_secret: env.CLOUDINARY_API_SECRET,
-  });
-
-  const uploads = await Promise.all(
-    files.map(
-      (file) =>
-        new Promise<UploadApiResponse>((resolve, reject) => {
-          const uploadStream = cloudinary.uploader.upload_stream(
-            {
-              folder: `lookeo/items/user_${userId}`,
-              resource_type: "image",
-            },
-            (error, result) => {
-              if (error) {
-                reject(new Error(error?.message ?? "Error al subir la imagen a Cloudinary"));
-                return;
-              }
-              if (!result) {
-                reject(new Error("Cloudinary no devolvió una imagen"));
-                return;
-              }
-              resolve(result);
-            },
-          );
-          uploadStream.end(file.buffer);
-        }),
-    ),
-  );
-
-  return uploads.map((upload) => ({
-    publicId: upload.public_id,
-    secureUrl: upload.secure_url,
-  }));
+	if (
+		!env.CLOUDINARY_CLOUD_NAME ||
+		!env.CLOUDINARY_API_KEY ||
+		!env.CLOUDINARY_API_SECRET
+	) {
+		console.error("Cloudinary no configurado (upload item)");
+		throw new AppError("No se puede subir la imagen en este momento", 500);
+	}
+  
+	cloudinary.config({
+		cloud_name: env.CLOUDINARY_CLOUD_NAME,
+		api_key: env.CLOUDINARY_API_KEY,
+		api_secret: env.CLOUDINARY_API_SECRET,
+	});
+  
+	const uploads = await Promise.all(
+	  files.map(
+		(file) =>
+			new Promise<UploadApiResponse>((resolve, reject) => {
+			const uploadStream = cloudinary.uploader.upload_stream(
+			  {
+				folder: `lookeo/items/user_${userId}`,
+				resource_type: "image",
+			  },
+			  (error, result) => {
+				if (error) {
+				  console.error("Error al subir imagen de la prenda:", error);
+				  reject(
+					new AppError(
+					  "No se ha podido subir la imagen. Inténtalo de nuevo",
+					  500,
+					),
+				  );
+				  return;
+				}
+				if (!result) {
+				  console.error("Upload de prenda sin resultado");
+				  reject(
+					new AppError(
+					  "No se ha podido subir la imagen. Inténtalo de nuevo",
+					  500,
+					),
+				  );
+				  return;
+				}
+				resolve(result);
+			  },
+			);
+			uploadStream.end(file.buffer);
+		  }),
+	  ),
+	);
+  
+	return uploads.map((upload) => ({
+	  publicId: upload.public_id,
+	  secureUrl: upload.secure_url,
+	}));
 }
 
 export async function createItem(userId: number, data: CreateItemInput) {
