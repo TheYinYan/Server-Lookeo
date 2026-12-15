@@ -11,7 +11,7 @@ export const createOutfitSchema = z.object({
 	imageUrl: z.url().optional(),
 	itemIds: z
 		.array(z.number().int().positive())
-		.min(1, "Debes indicar al menos una prenda")
+		.min(3, "Debes indicar al menos una prenda superior, otra inferior y un calzado")
 		.refine((ids) => new Set(ids).size === ids.length, {
 			message: "No puede haber prendas duplicadas",
 		}),
@@ -31,7 +31,7 @@ export const updateOutfitSchema = z
 		imageUrl: z.url().optional(),
 		itemIds: z
 			.array(z.number().int().positive())
-			.min(1, "Debes indicar al menos una prenda")
+			.min(3, "Debes indicar al menos una prenda superior, otra inferior y un calzado")
 			.refine((ids) => new Set(ids).size === ids.length, {
 				message: "No puede haber prendas duplicadas",
 			})

@@ -38,13 +38,62 @@ const outfitSelect = {
 	},
 };
 
-async function assertItemsBelongToUser(userId: number, itemIds: number[]) {
-	const count = await prisma.item.count({
+const REQUIRED_OUTFIT_CATEGORIES = [
+	"Parte superior", "Parte inferior", "Calzado",
+] as const;
+
+const OPTIONAL_OUTFIT_CATEGORIES = ["Complementos"] as const;
+
+const ALLOWED_OUTFIT_CATEGORIES = [
+	...REQUIRED_OUTFIT_CATEGORIES,
+	...OPTIONAL_OUTFIT_CATEGORIES
+] as const;
+
+async function assertOutfitComposition(userId: number, itemIds: number[]) {
+	const items = await prisma.item.findMany({
 		where: { userId, id: { in: itemIds } },
+		select: { id: true, category: true },
 	});
-	if (count !== itemIds.length) {
+
+	if (items.length != itemIds.length) {
 		throw new AppError(
 			"Una o más prendas no existen o no pertenecen al usuario",
+			400,
+		);
+	}
+
+	const counts = new Map<string, number>();
+	for (const item of items) {
+		counts.set(item.category, (counts.get(item.category) ?? 0) + 1);
+	}
+
+	for (const category of counts.keys()) {
+		if (
+			!ALLOWED_OUTFIT_CATEGORIES.includes(
+				category as (typeof ALLOWED_OUTFIT_CATEGORIES)[number],
+			)
+		) {
+			throw new AppError(
+				`Categoría de prenda no válida en el outfit: ${category}`,
+				400,
+			);
+		}
+	}
+
+	for (const category of REQUIRED_OUTFIT_CATEGORIES) {
+		const count = counts.get(category) ?? 0;
+		if (count !== 1) {
+			throw new AppError(
+				"El outfit debe incluir exactamente una prenda de Parte superior, Parte inferior y Calzado",
+				400,
+			);
+		}
+	}
+
+	const complements = counts.get("Complementos") ?? 0;
+	if (complements > 1) {
+		throw new AppError(
+			"No puedes repetir la categoría Complementos en un outfit",
 			400,
 		);
 	}
@@ -98,7 +147,7 @@ export async function findOutfitById(id: number, userId: number) {
 }
 
 export async function createOutfit(userId: number, data: CreateOutfitInput) {
-	await assertItemsBelongToUser(userId, data.itemIds);
+	await assertOutfitComposition(userId, data.itemIds);
 
 	try {
 		const outfit = await prisma.outfit.create({
@@ -138,7 +187,7 @@ export async function updateOutfit(
 	await findOutfitById(id, userId);
 
 	if (data.itemIds) {
-		await assertItemsBelongToUser(userId, data.itemIds);
+		await assertOutfitComposition(userId, data.itemIds);
 	}
 
 	try {
