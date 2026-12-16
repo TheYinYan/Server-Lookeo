@@ -1,8 +1,8 @@
 # Server-Lookeo
 
-API REST backend del proyecto intermodular **Lookeo** (DAM). Expone autenticación con JWT y un CRUD de usuarios sobre PostgreSQL.
+API REST backend del proyecto intermodular **Lookeo** (DAM). Expone autenticación con JWT, gestión de usuarios y prendas sobre PostgreSQL.
 
-Estado actual (tag `v0.2.0`): base del servidor + módulo de auth y usuarios.
+Estado actual: servidor Express con autenticación JWT, gestión de usuarios y prendas.
 
 ---
 
@@ -38,8 +38,9 @@ Estado actual (tag `v0.2.0`): base del servidor + módulo de auth y usuarios.
 | ORM | Prisma 6 |
 | Validación | Zod |
 | Auth | JWT + bcrypt |
-| Seguridad / logs | Helmet, CORS, Morgan |
+| Seguridad / logs | CORS, Morgan |
 | Contenedores | Docker Compose (solo la BD) |
+| Archivos | Multer + Cloudinary |
 
 ## Arquitectura
 
@@ -50,8 +51,12 @@ flowchart LR
   Client[Cliente] --> Express[Express]
   Express --> Auth[modules/auth]
   Express --> Users[modules/users]
+  Express --> Items[modules/items]
   Auth --> Prisma[Prisma]
   Users --> Prisma
+  Items --> Prisma
+  Items --> Cloudinary[Cloudinary]
+  Users --> Cloudinary
   Prisma --> Postgres[(PostgreSQL)]
 ```
 
@@ -59,21 +64,49 @@ flowchart LR
 
 ```
 Server-Lookeo/
-├── docker-compose.yml      # PostgreSQL (lookeo-db)
+├── docker-compose.yml                 # PostgreSQL (lookeo-db)
 ├── prisma/
-│   ├── schema.prisma       # Modelo User
-│   └── migrations/
-├── src/
-│   ├── index.ts            # Arranque del servidor
-│   ├── app.ts              # Middlewares y montaje de rutas
-│   ├── config/
-│   │   ├── env.ts          # Variables de entorno (Zod)
-│   │   └── db.ts           # Cliente Prisma
-│   └── modules/
-│       ├── auth/           # Registro y login
-│       └── users/          # CRUD de usuarios
-├── package.json
-└── tsconfig.json
+│   ├── schema.prisma                  # Modelo User y Items
+│   ├── seed.ts                        # Datos de prueba
+│   └── migrations/                    # Migraciones de Prisma
+├── src/                                
+│   ├── index.ts                       # Arranque del servidor
+│   ├── app.ts                         # Middlewares y montaje de rutas
+│   ├── config/                        
+│   │   ├── db.ts                      # Cliente Prisma
+│   │   └── env.ts                     # Variables de entorno (Zod)
+│   ├── middlewares/                    
+│   │   ├── auth.ts                    # Middlewares de autenticación
+│   │   ├── errorHandler.ts            # Manejo centralizado de errores
+│   │   └── notFound.ts                # Middleware de ruta no encontrada
+│   ├── modules/                        
+│   │   ├── auth/                      
+│   │   │   ├── auth.controller.ts     # Controlador de auth
+│   │   │   ├── auth.routes.ts         # Rutas de auth
+│   │   │   └── auth.service.ts        # Lógica de negocio para auth
+│   │   ├── items/                     
+│   │   │   ├── items.controller.ts    # Controlador de items
+│   │   │   ├── items.routes.ts        # Rutas de items
+│   │   │   ├── items.schema.ts        # Validaciones de items
+│   │   │   └── items.service.ts       # Lógica de negocio para items
+│   │   └── users/                     
+│   │       ├── users.controller.ts    # Controlador de usuarios
+│   │       ├── users.routes.ts        # Rutas de usuarios
+│   │       ├── users.schema.ts        # Validaciones de usuarios
+│   │       └── users.service.ts       # Lógica de negocio para usuarios
+│   ├── types/
+│   │   └── express.d.ts               # Tipado para Express
+│   └── utils/
+│       ├── AppError.ts                # Error personalizado
+│       ├── getIdFromParams.ts         # Obtiene y valida IDs de params
+│       └── getUserId.ts               # Función para obtener el ID del usuario
+├── .gitignore                         # Ignorar node_modules, .env, dist, etc.
+├── docker-compose.yml                 # PostgreSQL (lookeo-db)
+├── package-lock.json                  # Lockfile de npm 
+├── package.json                       # Dependencias y scripts
+├── prisma.config.ts                   # Configuración de Prisma
+├── tsconfig.json                      # Configuración de TypeScript
+└── vercel.json                        # Configuración de despliegue en Vercel
 ```
 
 ## Requisitos
@@ -108,6 +141,9 @@ PORT=3000
 JWT_EXPIRES_IN=7d
 BCRYPT_ROUNDS=10
 NODE_ENV=development
+CLOUDINARY_CLOUD_NAME="tu-cloud-name"
+CLOUDINARY_API_KEY="tu-api-key"
+CLOUDINARY_API_SECRET="tu-api-secret"
 ```
 
 | Variable | Obligatoria | Default | Descripción |
@@ -118,6 +154,9 @@ NODE_ENV=development
 | `JWT_EXPIRES_IN` | No | `7d` | Caducidad del token |
 | `BCRYPT_ROUNDS` | No | `10` | Coste de hash de contraseñas |
 | `NODE_ENV` | No | `development` | `development` \| `production` \| `test` |
+| `CLOUDINARY_CLOUD_NAME` | Sí para imágenes | — | Nombre del entorno de Cloudinary |
+| `CLOUDINARY_API_KEY` | Sí para imágenes | — | API key de Cloudinary |
+| `CLOUDINARY_API_SECRET` | Sí para imágenes | — | API secret de Cloudinary |
 
 ## Instalación y ejecución
 
@@ -137,7 +176,7 @@ La API queda en `http://localhost:3000`.
 | `npm run dev` | Desarrollo con hot reload (`tsx watch`) |
 | `npm run build` | Compila TypeScript a `dist/` |
 | `npm start` | Ejecuta la build de producción |
-| `npm test` | Reservado (Jest aún no configurado) |
+| `npm test` | Ejecuta Jest; no hay actualmente un conjunto de pruebas configurado |
 
 ## API
 
@@ -185,8 +224,9 @@ Ejemplo de respuesta:
 |--------|------|-------------|
 | `GET` | `/api/users` | Lista usuarios (sin `passwordHash`) |
 | `GET` | `/api/users/:id` | Obtiene un usuario por id |
-| `PUT` | `/api/users/:id` | Actualiza `name` y/o `email` |
-| `DELETE` | `/api/users/:id` | Elimina el usuario (`204`) |
+| `POST` | `/api/users/avatar` | Sube la imagen de avatar del usuario autenticado (`multipart/form-data`) |
+| `PUT` | `/api/users/:id` | Actualiza `name`, `email` o `imageUrl` del usuario autenticado |
+| `DELETE` | `/api/users/:id` | Elimina el usuario autenticado (`204`) |
 
 **Actualizar**
 
@@ -197,11 +237,59 @@ Ejemplo de respuesta:
 }
 ```
 
-> **Nota:** las rutas de `/api/users` aún no exigen JWT; están abiertas.
+Las rutas de modificación y el avatar exigen `Authorization: Bearer <token>`. Solo se permite modificar o eliminar el usuario autenticado.
+
+Para subir un avatar:
+
+```bash
+curl -X POST http://localhost:3000/api/users/avatar \
+  -H "Authorization: Bearer <token>" \
+  -F "avatar=@/ruta/a/avatar.jpg"
+```
+
+### Items (`/api/items`)
+
+Todas las rutas de prendas exigen `Authorization: Bearer <token>`. Las prendas se filtran por el usuario autenticado.
+
+| Método | Ruta | Descripción |
+|--------|------|-------------|
+| `GET` | `/api/items` | Lista las prendas del usuario |
+| `GET` | `/api/items/:id` | Obtiene una prenda del usuario |
+| `POST` | `/api/items` | Crea una prenda; admite JSON o `multipart/form-data` |
+| `PUT` | `/api/items/:id` | Actualiza una prenda; admite JSON o `multipart/form-data` |
+| `DELETE` | `/api/items/:id` | Elimina una prenda (`204`) |
+
+**Crear con JSON**
+
+```json
+{
+  "type": "Camiseta",
+  "category": "Parte superior",
+  "color": ["Negro"],
+  "season": ["Primavera", "Otoño"],
+  "style": ["Casual"],
+  "imgUrl": ["https://res.cloudinary.com/demo/image/upload/sample.jpg"],
+  "notes": "",
+  "favorite": false
+}
+```
+
+Las categorías válidas son `Parte superior`, `Parte inferior`, `Calzado` y `Complementos`. Las estaciones válidas son `Primavera`, `Verano`, `Otoño` e `Invierno`.
+
+**Crear con imágenes**
+
+```bash
+curl -X POST http://localhost:3000/api/items \
+  -H "Authorization: Bearer <token>" \
+  -F 'data={"type":"Camiseta","category":"Parte superior","color":["Negro"],"season":["Primavera"],"style":["Casual"],"favorite":false}' \
+  -F "images=@/ruta/a/prenda.jpg"
+```
+
+El multipart admite hasta 5 archivos JPEG, PNG o WEBP. El tamaño máximo de cada archivo es 10 MB.
 
 ## Modelo de datos
 
-Única entidad actual en Prisma:
+Entidades actuales en Prisma:
 
 **User**
 
@@ -212,6 +300,24 @@ Ejemplo de respuesta:
 | `name` | `String` | |
 | `passwordHash` | `String` | Hash bcrypt (no se expone en respuestas) |
 | `createdAt` | `DateTime` | Por defecto `now()` |
+| `imageUrl` | `String?` | URL del avatar en Cloudinary |
+| `items` | `Item[]` | Prendas asociadas al usuario |
+
+**Item**
+
+| Campo | Tipo | Notas |
+|-------|------|-------|
+| `id` | `Int` | PK, autoincrement |
+| `type` | `String` | Tipo de prenda |
+| `category` | `String` | Parte superior, parte inferior, calzado o complementos |
+| `color` | `String[]` | Colores |
+| `season` | `String[]` | Estaciones |
+| `style` | `String[]` | Estilos |
+| `imgUrl` | `String[]` | URLs de imágenes |
+| `notes` | `String?` | Notas opcionales |
+| `favorite` | `Boolean` | Por defecto `false` |
+| `createdAt` | `DateTime` | Por defecto `now()` |
+| `userId` | `Int` | Usuario propietario |
 
 ## Licencia
 
