@@ -7,7 +7,7 @@ const imageUrlSchema = z
       url.startsWith("https://res.cloudinary.com/") ||
       url.startsWith("https://images.unsplash.com/"),
     {
-      message: "La URL debe ser de Cloudinary o Unsplash (imagen no válida)",
+		message: "La URL de la imagen no es válida",
     }
   );
 
